@@ -104,7 +104,7 @@ If a fact here turns out wrong, fix this file in the same turn.
 | `telegram-api-server` | TelegramApiServer (MTProto user API) for n8n | internal :9503 | телеграм апи |
 | `matrix` project: `matrix`, `matrix-mas`, `matrix-postgres`, `matrix-lk-jwt`, `matrix-element` | Matrix Synapse, auth service, Element web | m.filinkov.org, mas.filinkov.org | матрикс, элемент |
 | `element-admin` | Matrix admin UI | element-admin.filinkov.org | админка матрикса |
-| `obsidian` | Obsidian in a browser | obs.filinkov.org | обсидиан, заметки |
+| `obsidian` | Obsidian in a browser. Uses config folder `.obsidian-server` (Override config folder, stored in app localStorage), without waypoint, obsidian-linter, syncthing-integration | obs.filinkov.org | обсидиан, заметки |
 | `syncthing` | File sync | sync.filinkov.org, port 53131 | синктинг |
 | `free-games-claimer` | Claims free games (Epic etc.) | egs.filinkov.org | бесплатные игры |
 | `sonarr` | TV series manager | sonarr.filinkov.org | сонарр, сериалы |
