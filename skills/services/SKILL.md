@@ -1,6 +1,6 @@
 ---
 name: services
-description: "Catalog of self-hosted services on server zxc - location, access, deploy, user's names for them. Read before any request naming a service, container, *.filinkov.org host or the server. Names: server, zxc, Docker, containers, Mealie, recipe bot, channels bot, n8n, workflows, downloader, Trivy, security alerts, ZenMoney, zenmoney-web, finances, money, dashboard, Dynacat, monitoring, Checkmate, WUD, Apprise, Matrix, Obsidian, Quartz, Syncthing, Jellyfin, Sonarr, Prowlarr, Seerr, PocketID, Tinyauth, Traefik, Cloudflare tunnel; сервер, докер, контейнеры, мили, рецепты, бот рецептов, бот каналов, нейтан, н8н, автоматизации, воркфлоу, даунлоадер, уязвимости, триви, дзенмани, финансы, деньги, расходы, траты, бюджет, счета, дашборд, динакат, мониторинг, аптайм, чекмейт, вуд, эпрайз, уведомления, матрикс, обсидиан, кварц, синктинг, джеллифин, фильмы, сериалы, сонарр, проулар, сир, покет айди, трафик, туннель."
+description: "Catalog of self-hosted services on server zxc - location, access, deploy, user's names for them. Read before any request naming a service, container, *.filinkov.org host or the server. Names: server, zxc, Docker, containers, Mealie, recipe bot, channels bot, posts bot, n8n, workflows, downloader, Trivy, security alerts, ZenMoney, zenmoney-web, finances, money, dashboard, Dynacat, monitoring, Checkmate, WUD, Apprise, Matrix, Obsidian, Quartz, Syncthing, Jellyfin, Sonarr, Prowlarr, Seerr, PocketID, Tinyauth, Traefik, Cloudflare tunnel; сервер, докер, контейнеры, мили, рецепты, бот рецептов, бот каналов, бот для постов, нейтан, н8н, автоматизации, воркфлоу, даунлоадер, уязвимости, триви, дзенмани, финансы, деньги, расходы, траты, бюджет, счета, дашборд, динакат, мониторинг, аптайм, чекмейт, вуд, эпрайз, уведомления, матрикс, обсидиан, кварц, синктинг, джеллифин, фильмы, сериалы, сонарр, проулар, сир, покет айди, трафик, туннель."
 ---
 
 # Services catalog
@@ -54,6 +54,14 @@ If a fact here turns out wrong, fix this file in the same turn.
 - Data files: `/opt/docker/apps/n8n/files/channels-monitor/` (`channels.csv`, `state.json`, `filter.json`, `searches.json`, `pages.csv`, `boards.csv`, `sites-state.json`).
 - Reads channels through the `telegram-api-server` container. Sends matches to bot @Automaaaate_bot, chat 50021989.
 - Names, messages and notes for this bot MUST stay neutral (no words that reveal the topic).
+
+## Posts bot (publishes to a Telegram channel)
+
+- Aliases: бот для постов, бот постов, постинг в канал, channel poster.
+- n8n-only, no repository and no LLM: workflow "Бот для постов в канал", id `3bZRO5O2UKWtLtJE`. The live workflow is the source of truth; `n8nbackup` holds only an automatic export.
+- Allowed senders: Telegram ids 50021989 and 113664834. A photo, video or album is copied to the channel; an Instagram/TikTok/X link goes through the `downloader` container.
+- Uses `$env.CHANNEL_BOT_TOKEN` and `$env.CHANNEL_CHAT_ID`. On success it reacts 👌 and replies with the channel post link (node `Reply link`); on failure it replies with the error and notifies 50021989 about other senders.
+- Change it through the n8n public API (see the n8n section): export, edit the JSON, `PUT`, then `activate`.
 
 ## n8n (automation)
 
