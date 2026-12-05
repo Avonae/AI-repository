@@ -61,6 +61,7 @@ If a fact here turns out wrong, fix this file in the same turn.
 - n8n-only, no repository and no LLM: workflow "Бот для постов в канал", id `3bZRO5O2UKWtLtJE`. The live workflow is the source of truth; `n8nbackup` holds only an automatic export.
 - Allowed senders: Telegram ids 50021989 and 113664834. A photo, video or album is copied to the channel; an Instagram/TikTok/X link goes through the `downloader` container.
 - Uses `$env.CHANNEL_BOT_TOKEN` and `$env.CHANNEL_CHAT_ID`. On success it reacts 👌 and replies with the channel post link (node `Reply link`); on failure it replies with the error and notifies 50021989 about other senders.
+- Network errors on the send nodes (`Copy message`, `Copy album`, `Send files`) go to `Retry state` → `Wait retry` (3 s) → `Check channel` (`messages.getHistory` on `telegram-api-server`) → `Decide` → `Next`. `Decide` looks for a channel post after the user's message with the same media types; found → link reply, missing → resend (up to 3 attempts), history unreadable → error without retry.
 - Change it through the n8n public API (see the n8n section): export, edit the JSON, `PUT`, then `activate`.
 
 ## n8n (automation)
