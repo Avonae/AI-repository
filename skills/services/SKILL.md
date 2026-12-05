@@ -1,6 +1,6 @@
 ---
 name: services
-description: "Catalog of self-hosted services on server zxc - location, access, deploy, user's names for them. Read before any request naming a service, container, *.filinkov.org host or the server. Names: server, zxc, Docker, containers, Mealie, recipe bot, channels bot, posts bot, n8n, workflows, downloader, Trivy, security alerts, ZenMoney, zenmoney-web, finances, money, dashboard, Dynacat, monitoring, Checkmate, WUD, Apprise, Matrix, Obsidian, Quartz, Syncthing, Jellyfin, Sonarr, Prowlarr, Seerr, PocketID, Tinyauth, Traefik, Cloudflare tunnel; сервер, докер, контейнеры, мили, рецепты, бот рецептов, бот каналов, бот для постов, нейтан, н8н, автоматизации, воркфлоу, даунлоадер, уязвимости, триви, дзенмани, финансы, деньги, расходы, траты, бюджет, счета, дашборд, динакат, мониторинг, аптайм, чекмейт, вуд, эпрайз, уведомления, матрикс, обсидиан, кварц, синктинг, джеллифин, фильмы, сериалы, сонарр, проулар, сир, покет айди, трафик, туннель."
+description: "Catalog of self-hosted services on server zxc - location, access, deploy, user's names for them. Read before any request naming a service, container, *.filinkov.org host or the server. Names: server, zxc, Docker, containers, Mealie, recipe bot, channels bot, posts bot, n8n, workflows, downloader, Trivy, security alerts, ZenMoney, zenmoney-web, finances, money, dashboard, Dynacat, monitoring, Checkmate, WUD, Apprise, Matrix, Obsidian, Quartz, Syncthing, Jellyfin, Sonarr, Radarr, LazyLibrarian, Prowlarr, Seerr, media search bot, avernole_bot, PocketID, Tinyauth, Traefik, Cloudflare tunnel; сервер, докер, контейнеры, мили, рецепты, бот рецептов, бот каналов, бот для постов, нейтан, н8н, автоматизации, воркфлоу, даунлоадер, уязвимости, триви, дзенмани, финансы, деньги, расходы, траты, бюджет, счета, дашборд, динакат, мониторинг, аптайм, чекмейт, вуд, эпрайз, уведомления, матрикс, обсидиан, кварц, синктинг, джеллифин, фильмы, сериалы, книги, подписки, бот поиска, сонарр, радарр, лейзи, проулар, сир, покет айди, трафик, туннель."
 ---
 
 # Services catalog
@@ -70,10 +70,26 @@ If a fact here turns out wrong, fix this file in the same turn.
 - Containers `n8n`, `n8n-runner`, `postgres`; compose `/opt/docker/apps/n8n/`. Public: `n8n.filinkov.org`.
 - Shared files for workflows: `/opt/docker/apps/n8n/files/` (mounted into the container).
 - List workflows: `docker exec n8n n8n list:workflow`. Export: `docker exec n8n n8n export:workflow --id=<id>`.
-- Deploy a workflow change without a restart: `docker cp` + `n8n import:workflow` + `n8n publish:workflow --id=<id>`, or the public API (`PUT /workflows/{id}`, then `POST /workflows/{id}/activate`; key in `~/.config/n8n-api-key`). MUST NOT `docker restart n8n` for it: that kills running executions. Older handoff notes that ask for a restart are outdated. BusyBox `wget` in the container has no PUT: use `node -e` with `fetch`.
+- Deploy a workflow change without a restart. MUST NOT `docker restart n8n` for it: that kills running executions. Older handoff notes that ask for a restart are outdated.
+  1. Load the JSON: `docker cp` + `n8n import:workflow --input=<file>`, or the public API `PUT /api/v1/workflows/{id}`.
+  2. Activate through the public API of the running instance: `POST /api/v1/workflows/{id}/deactivate`, then `POST /api/v1/workflows/{id}/activate`. The CLI (`import:workflow`, `publish:workflow`) only writes the database: the running n8n does not register the new webhooks, and a Webhook trigger answers 404 until this step (checked on n8n 2.46.4).
+  3. Check: `GET /api/v1/workflows/{id}` shows `active: true`, and the n8n log has no `webhook ... is not registered`.
+- Public API: `http://localhost:5678/api/v1/` from inside the container, header `X-N8N-API-KEY`, key in `/home/ubuntu/.config/n8n-api-key` on zxc. BusyBox `wget` in the container has no PUT: use `node -e` with `fetch`, and pass the key with `docker exec -e`, never in the command line output.
+- Example: `K=$(cat ~/.config/n8n-api-key); sudo docker exec -e K="$K" n8n node -e "(async()=>{for(const a of ['deactivate','activate']){const r=await fetch('http://localhost:5678/api/v1/workflows/<id>/'+a,{method:'POST',headers:{'X-N8N-API-KEY':process.env.K}});console.log(a,r.status)}})()"`.
+- Ansible example: role `media_search_bot` in `ansible-playbooks` (import via CLI, activate via the API, key read from the host file).
 - `n8n execute` does not work (collides with the running instance on port 5679). Test via a temporary webhook copy; see `~/github/telegram-bot-checking/HANDOFF.md`, section "Testing".
 - Execution data: table `execution_data`, container `postgres`, database `n8n`, user `n8ndatabaseuser`.
 - Webhooks from the host: resolve the `n8n` container IP (see `/usr/local/sbin/trivy-scan`).
+
+## Media subscriptions (Sonarr, Radarr, LazyLibrarian, search bot)
+
+- Aliases: подписки, бот поиска, найди фильм, радарр, книги, лейзи, lazylibrarian.
+- Trackers only report releases; nothing is downloaded. Sonarr (series), Radarr `radarr.filinkov.org` (movies), LazyLibrarian `books.filinkov.org` (books). Indexers come from Prowlarr. Seerr sends requests to Sonarr and Radarr.
+- Ansible roles in `~/github/ansible-playbooks`: `radarr`, `lazylibrarian` (settings in `config.ini`, edited only while the app is stopped), `arr_stack_setup` (all links between the apps, Prowlarr indexers, notifications), `media_search_bot`. Change settings through these roles, not in the web UI. Design: `openspec/specs/media-*` (after archive) or `openspec/changes/media-subscriptions/`.
+- No host ports: call the APIs by container IP on `cloudflare_network`. Keys: `<ApiKey>` in `/opt/docker/apps/<app>/config/config.xml` (Sonarr, Radarr, Prowlarr), `.main.apiKey` in Seerr `config/settings.json`, `api_key` in section `[API]` of LazyLibrarian `config/config.ini`. Radarr logs: `/opt/docker/apps/radarr/config/logs/radarr*.txt` (times in Asia/Tbilisi).
+- Blackhole: grabs land as files in `/opt/docker/apps/<app>/data/blackhole` (sonarr, radarr, lazylibrarian). Many indexers give only magnet links, so the Sonarr and Radarr "Torrent Blackhole" clients have `saveMagnetFiles: true` and write `.magnet` files next to `.torrent` ones. A grab notification with an empty folder means that setting is off. Whether LazyLibrarian writes a file for a magnet release is not checked yet. A monthly root cron deletes old `.torrent` and `.magnet` files.
+- Search bot @avernole_bot: n8n workflow `mediaSearchBot01`, Telegram webhook `https://n8n.filinkov.org/webhook/media-search-bot` with a secret token. Listens only in topic 1360 of the family chat `-1002475459498` and in private chats of 50021989 and 113664834. Items requested from the topic get the tag `family`. Env in the n8n container: `MEDIA_BOT_TOKEN`, `MEDIA_BOT_WEBHOOK_SECRET`, `SEERR_API_KEY`, `LAZYLIBRARIAN_API_KEY`. Deploy: role `media_search_bot` (see the n8n section for the activation step).
+- Notification routing through Apprise (key `apprise`): untagged URL goes to the private chat 50021989, tag `family` goes to topic 1360. Sonarr and Radarr have two On Grab connections: "Apprise" (item tag `private`, no Apprise tag) and "Apprise family" (item tag `family`, Apprise tag `family`). An Auto Tagging rule puts `private` on every item without `family`, at add or refresh. LazyLibrarian sends On Snatch to `apprise://apprise:8000/apprise?tags=family`. Prowlarr On Grab is off, so a grab is reported once, by the app that grabbed it.
 
 ## Vulnerability tracking (Trivy)
 
@@ -108,7 +124,9 @@ If a fact here turns out wrong, fix this file in the same turn.
 | `obsidian` | Obsidian in a browser. Uses config folder `.obsidian-server` (Override config folder, stored in app localStorage), without waypoint, obsidian-linter, syncthing-integration | obs.filinkov.org | обсидиан, заметки |
 | `syncthing` | File sync | sync.filinkov.org, port 53131 | синктинг |
 | `free-games-claimer` | Claims free games (Epic etc.) | egs.filinkov.org | бесплатные игры |
-| `sonarr` | TV series manager | sonarr.filinkov.org | сонарр, сериалы |
+| `sonarr` | TV series manager (see "Media subscriptions") | sonarr.filinkov.org | сонарр, сериалы |
+| `radarr` | Movie manager (see "Media subscriptions") | radarr.filinkov.org | радарр, фильмы |
+| `lazylibrarian` | Book manager (see "Media subscriptions") | books.filinkov.org | лейзи, книги |
 | `prowlarr` | Indexer manager | prowlarr.filinkov.org | проулар, индексеры |
 | `seerr` | Media requests | seer.filinkov.org | сир, запросы фильмов |
 | `flaresolverr` | Cloudflare challenge solver for indexers | internal :8191 | |
