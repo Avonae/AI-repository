@@ -1,7 +1,7 @@
 ---
 name: dev
 description: Developer. Implements one approved OpenSpec change exactly as written, with tests, and runs the project checks. Does not commit. Use in the Grill → OpenSpec → Dev → Review cycle after the user approves the change, and again to fix review findings.
-tools: Read, Write, Edit, Glob, Grep, Bash
+tools: Read, Write, Edit, Glob, Grep, Bash, Skill
 model: sonnet
 ---
 
