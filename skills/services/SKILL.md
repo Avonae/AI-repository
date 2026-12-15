@@ -1,6 +1,6 @@
 ---
 name: services
-description: "Catalog of self-hosted services on server zxc - location, access, deploy, user's names for them. Read before any request naming a service, container, *.filinkov.org host or the server. Names: server, zxc, Docker, containers, Mealie, recipe bot, channels bot, posts bot, n8n, workflows, downloader, Trivy, security alerts, ZenMoney, zenmoney-web, finances, money, dashboard, Dynacat, monitoring, Checkmate, WUD, Apprise, Matrix, Obsidian, Quartz, Syncthing, Jellyfin, Sonarr, Radarr, LazyLibrarian, Prowlarr, Seerr, media search bot, avernole_bot, PocketID, Tinyauth, Traefik, Cloudflare tunnel; сервер, докер, контейнеры, мили, рецепты, бот рецептов, бот каналов, бот для постов, нейтан, н8н, автоматизации, воркфлоу, даунлоадер, уязвимости, триви, дзенмани, финансы, деньги, расходы, траты, бюджет, счета, дашборд, динакат, мониторинг, аптайм, чекмейт, вуд, эпрайз, уведомления, матрикс, обсидиан, кварц, синктинг, джеллифин, фильмы, сериалы, книги, подписки, бот поиска, сонарр, радарр, лейзи, проулар, сир, покет айди, трафик, туннель."
+description: "Catalog of self-hosted services on server zxc - location, access, deploy, user's names for them. Read before any request naming a service, container, *.filinkov.org host or the server. Names: server, zxc, Docker, containers, Mealie, recipe bot, channels bot, posts bot, Instagram bot, reels stats, n8n, workflows, downloader, Trivy, security alerts, ZenMoney, zenmoney-web, finances, money, dashboard, Dynacat, monitoring, Checkmate, WUD, Apprise, Matrix, Obsidian, Quartz, Syncthing, Jellyfin, Sonarr, Radarr, LazyLibrarian, Prowlarr, Seerr, media search bot, avernole_bot, PocketID, Tinyauth, Traefik, Cloudflare tunnel; сервер, докер, контейнеры, мили, рецепты, бот рецептов, бот каналов, бот для постов, бот статистики, статистика рилсов, нейтан, н8н, автоматизации, воркфлоу, даунлоадер, уязвимости, триви, дзенмани, финансы, деньги, расходы, траты, бюджет, счета, дашборд, динакат, мониторинг, аптайм, чекмейт, вуд, эпрайз, уведомления, матрикс, обсидиан, кварц, синктинг, джеллифин, фильмы, сериалы, книги, подписки, бот поиска, сонарр, радарр, лейзи, проулар, сир, покет айди, трафик, туннель."
 ---
 
 # Services catalog
@@ -40,10 +40,21 @@ If a fact here turns out wrong, fix this file in the same turn.
 ## Downloader (media downloader)
 
 - Aliases: даунлоадер, качалка.
-- Container `downloader`, `127.0.0.1:8000` (`/info`, `/download`, `/health`): yt-dlp and gallery-dl over HTTP for the recipe bot, the channel posts bot and n8n.
+- Container `downloader`, `127.0.0.1:8000` (`/info`, `/download`, `/health`, `/bulk`, `/post_stats`): yt-dlp and gallery-dl over HTTP for the recipe bot, the channel posts bot, the Instagram stats bot and n8n.
+- Bulk jobs (`/bulk`) write ZIP and CSV files to `/opt/docker/apps/downloader/files/bulk`; they are deleted after `downloader_bulk_ttl_hours` (336 h, 14 days).
 - Ansible role `roles/downloader` in `~/github/ansible-playbooks` (branch `dev`); MUST NOT edit `/opt/docker/apps/downloader` by hand. Secrets (cookies, Instagram proxy) live in the gitignored `roles/downloader/vars/main.yml`.
 - Instagram goes through a static ISP proxy and a dedicated account; other sites go direct.
 - Details, checks, cookie refresh and proxy change: Basic Memory note `projects/downloader` in project `claude-knowledge`. Read it before any change.
+
+## Instagram bot (profile download and reels stats)
+
+- Aliases: бот статистики, статистика рилсов, инстаграм-бот, бот для инсты, instagram bot.
+- Telegram bot, container `instagram-bot` (Python, `bot.py`), compose `/opt/docker/apps/instagram-bot/`. Allowed Telegram ids: 50021989, 6861334003, 319777230.
+- A profile link: download (ZIP of reels/posts), stats (CSV: views, likes, comments, reposts, music, caption), transcription of reels, or all at once, for a period. A post link: stats, transcript or both.
+- Calls the downloader: `/bulk` (start), `/bulk/<job>` (status, polled every 30 s), `/bulk/<job>/stop`, `/post_stats`. Stats CSVs are sent as Telegram files; archives as links.
+- Archives are served by `instagram-bot-files` (Angie) at `https://download.filinkov.org/<job>/<user>.zip`, behind tinyauth.
+- Ansible role `roles/instagram_bot` in `~/github/ansible-playbooks` (branch `dev`; code and tests in `files/`). MUST NOT edit `/opt/docker/apps/instagram-bot` by hand. Bot token: gitignored `roles/instagram_bot/vars/main.yml`.
+- Dialogs live in memory: a restart drops running dialogs and their progress watchers.
 
 ## Channels bot (Telegram channel monitor)
 
