@@ -13,6 +13,8 @@ If a fact here turns out wrong, fix this file in the same turn.
 - "Сервер" / "на сервере" always means `zxc` (hostname `zxc.filinkov.org`). On zxc run commands locally; from another machine prefix them with `ssh zxc.filinkov.org`.
 - Paths `~/github/<repo>` below are the server clones (user ubuntu). On the desktop the clones live in `~/Sync/github/<repo>`.
 
+- Ansible playbooks run from the Linux desktop, not from the server: `cd ~/Sync/github/ansible-playbooks && git pull && ansible-playbook <playbook>` (`ansible-playbook` is on PATH). Commits made in the server clone reach the desktop through `git pull`.
+
 - Docker apps: `/opt/docker/apps/<name>/docker-compose.yml`, one compose project per app. `docker compose ls` lists them.
 - Public access: Cloudflare tunnel (`cloudflared`, token-based, hostnames set in the Cloudflare dashboard) and Traefik (`Host(...)` labels). Domain: `filinkov.org`.
 - Public hostnames are often behind Cloudflare challenge or SSO (`pocketid`, `tinyauth`). From the server, use the localhost port or `docker exec`.
@@ -32,7 +34,7 @@ If a fact here turns out wrong, fix this file in the same turn.
 - Answers the "Рецепты" topic of a family Telegram chat; n8n receives messages and runs Claude in the bot folder.
 - Dev clone: `~/github/mealie` (user ubuntu, remote `Avonae/mealie`). Edit and commit only there; read its `HANDOFF.md` before any change.
 - Production: `/opt/mealie-bot` (root-owned, runs as user `mealiebot`). MUST NOT edit it by hand: the Ansible role `roles/mealie_bot` in `~/github/ansible-playbooks` (branch `dev`) deploys it.
-- Deploy: push to `main` in `~/github/mealie`, set `mealie_bot_version` to the new commit SHA in `roles/mealie_bot/defaults/main/main.yml`, then run the role with a playbook on `zxc.filinkov.org` (real runs need the user's permission each time).
+- Deploy: push to `main` in `~/github/mealie`, set `mealie_bot_version` to the new commit SHA in `roles/mealie_bot/defaults/main/main.yml`, then run `ansible-playbook test_playbooks/mealie_bot.yml` from the desktop (see "Common layout"; real runs need the user's permission each time).
 - Rules for the bot: `CLAUDE.md`, state: `HANDOFF.md`, n8n workflow export: `n8n/workflow.json`, `n8n/live.json`.
 - Media from Telegram: `/opt/docker/apps/n8n/files/mealie` (cron deletes files older than 7 days).
 - Helpers: `video` and `profile` call the `downloader` container (`127.0.0.1:8000`).
